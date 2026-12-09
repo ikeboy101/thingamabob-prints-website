@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8f8f4"/><stop offset="1" stop-color="#e9eee6"/></linearGradient><filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#263329" flood-opacity=".12"/></filter></defs>
+<rect width="1200" height="630" fill="url(#bg)"/>
+<circle cx="1050" cy="90" r="180" fill="#dce5d8" opacity=".55"/><circle cx="100" cy="570" r="180" fill="#eee5d2" opacity=".65"/>
+<rect x="54" y="48" width="1092" height="534" rx="34" fill="#fffefa" stroke="#dce3d8" stroke-width="3" filter="url(#shadow)"/>
+<g transform="translate(112 138) scale(2.35)">
+<path d="M50 5 C54 5 57 8 60 14 L70 32 L90 35 C98 36 100 45 94 51 L79 66 L83 87 C85 96 77 101 69 97 L50 87 L31 97 C23 101 15 96 17 87 L21 66 L6 51 C0 45 2 36 10 35 L30 32 L40 14 C43 8 46 5 50 5Z" fill="#FFD21F" stroke="#202020" stroke-width="4.5" stroke-linejoin="round"/>
+<ellipse cx="39" cy="49" rx="4.3" ry="10" fill="#202020"/><ellipse cx="61" cy="49" rx="4.3" ry="10" fill="#202020"/><path d="M39 65 Q50 77 61 65" fill="none" stroke="#202020" stroke-width="4" stroke-linecap="round"/>
+</g>
+<text x="405" y="190" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="700" letter-spacing="5" fill="#71836f">FUN GEEKY 3D PRINTS · MINNESOTA</text>
+<text x="405" y="270" font-family="Arial,Helvetica,sans-serif" font-size="58" font-weight="800" fill="#252925">Thingamabob</text>
+<text x="405" y="337" font-family="Arial,Helvetica,sans-serif" font-size="58" font-weight="800" fill="#252925">Prints</text>
+<rect x="405" y="370" width="112" height="7" rx="3.5" fill="#879784"/>
+<text x="405" y="424" font-family="Arial,Helvetica,sans-serif" font-size="27" fill="#4e594e">Made with care. Made to make you smile.</text>
+<g filter="url(#shadow)">
+<rect x="405" y="465" width="190" height="70" rx="16" fill="#f4f1e8" stroke="#e4dfd2"/><rect x="615" y="465" width="190" height="70" rx="16" fill="#e7eee4" stroke="#d6e0d3"/><rect x="825" y="465" width="245" height="70" rx="16" fill="#f4f1e8" stroke="#e4dfd2"/>
+</g>
+<g font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="700" fill="#39433a" text-anchor="middle"><text x="500" y="507">FIDGET CLICKERS</text><text x="710" y="507">CUSTOM PRINTS</text><text x="947" y="507">GIFTS &amp; ACCESSORIES</text></g>
+<g fill="#879784"><circle cx="111" cy="88" r="7"/><circle cx="1085" cy="542" r="7"/><circle cx="1085" cy="110" r="5"/></g>
+</svg>
