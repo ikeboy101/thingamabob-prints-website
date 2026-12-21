@@ -111,6 +111,42 @@ export async function onRequest({request,env}){
    for(const key of keys){const obj=await env.IMAGES.head(key);objects.push({key,exists:!!obj,size:obj?.size??0,contentType:obj?.httpMetadata?.contentType??null});}
    return json({objects});
   }
+  if(path==="/api/reviews"&&request.method==="GET"){
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, name TEXT NOT NULL, product TEXT NOT NULL, rating INTEGER NOT NULL, body TEXT NOT NULL, photo_key TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   const rows=await env.DB.prepare("SELECT id,name,product,rating,body,photo_key,created_at FROM reviews WHERE status='approved' ORDER BY created_at DESC LIMIT 100").all();
+   return json({reviews:(rows.results||[]).map(r=>({...r,photo:r.photo_key?"/api/images/"+r.photo_key:null}))});
+  }
+  if(path==="/api/reviews"&&request.method==="POST"){
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, name TEXT NOT NULL, product TEXT NOT NULL, rating INTEGER NOT NULL, body TEXT NOT NULL, photo_key TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   const form=await request.formData(),name=String(form.get("name")||"").trim(),product=String(form.get("product")||"").trim(),body=String(form.get("body")||"").trim(),rating=Number(form.get("rating")),file=form.get("photo");
+   if(name.length<2||name.length>80||product.length>100||body.length<10||body.length>1500||!Number.isInteger(rating)||rating<1||rating>5)return json({error:"Please provide your name, a review of at least 10 characters, and a 1–5 star rating."},400);
+   let photoKey=null;
+   if(file instanceof File&&file.size){
+    const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};const ext=allowed[file.type];
+    if(!ext)return json({error:"Photo must be JPG, PNG or WebP."},415);
+    if(file.size>5*1024*1024)return json({error:"Photo must be 5 MB or smaller."},413);
+    photoKey="reviews/"+crypto.randomUUID()+"."+ext;await env.IMAGES.put(photoKey,file.stream(),{httpMetadata:{contentType:file.type}});
+    const saved=await env.IMAGES.head(photoKey);if(!saved||saved.size!==file.size)return json({error:"Photo upload could not be verified. Please try again."},500);
+   }
+   const id=crypto.randomUUID();
+   await env.DB.prepare("INSERT INTO reviews (id,name,product,rating,body,photo_key,status) VALUES (?,?,?,?,?,?,'pending')").bind(id,name,product,rating,body,photoKey).run();
+   return json({ok:true,message:"Thanks! Your review and photo were submitted for approval. They'll appear on the site once approved."},201);
+  }
+  if(path==="/api/admin-reviews"&&request.method==="GET"){
+   if(!await validSession(request,env))return json({error:"Please sign in to manage reviews."},401);
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, name TEXT NOT NULL, product TEXT NOT NULL, rating INTEGER NOT NULL, body TEXT NOT NULL, photo_key TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   const rows=await env.DB.prepare("SELECT id,name,product,rating,body,photo_key,status,created_at FROM reviews WHERE status='pending' ORDER BY created_at DESC").all();
+   return json({reviews:(rows.results||[]).map(r=>({...r,photo:r.photo_key?"/api/images/"+r.photo_key:null}))});
+  }
+  if(path==="/api/admin-reviews"&&request.method==="POST"){
+   if(!await validSession(request,env))return json({error:"Please sign in to manage reviews."},401);
+   const body=await request.json(),id=String(body.id||""),action=String(body.action||"");
+   if(!id||!["approve","reject"].includes(action))return json({error:"Invalid review action."},400);
+   const row=await env.DB.prepare("SELECT id FROM reviews WHERE id=? AND status='pending'").bind(id).first();
+   if(!row)return json({error:"Review not found or already moderated."},404);
+   if(action==="approve")await env.DB.prepare("UPDATE reviews SET status='approved' WHERE id=?").bind(id).run();else await env.DB.prepare("DELETE FROM reviews WHERE id=?").bind(id).run();
+   return json({ok:true});
+  }
   if(path==="/api/admin-data"&&request.method==="GET")return json(await getContent(env));
   if(path==="/api/admin-data"&&request.method==="PUT"){
    if(!await validSession(request,env))return json({error:"Your admin session expired. Please sign in again."},401);
