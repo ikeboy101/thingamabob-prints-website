@@ -30,7 +30,7 @@
 <h3>Contact & shop</h3><div class="admin-field"><label>Business email</label><input id="businessEmail" type="email"></div>
 <div class="admin-field"><label>Etsy shop URL</label><input id="etsy"></div>
 <button id="saveWebsite" class="btn sage">Save website content</button><p id="websiteStatus" class="status" role="status"></p></div>
-<div class="admin-panel"><h2>Review submission diagnostic</h2><p style="color:var(--muted);font-size:13px">Check whether submitted reviews reached Cloudflare D1 and which statuses are stored. This is admin-only and does not publish or delete anything.</p><button id="reviewDiagnostics" class="btn light" type="button">Check review database</button><pre id="reviewDiagnosticsOutput" class="status" style="white-space:pre-wrap"></pre></div><div class="admin-panel"><div class="admin-top"><h2 style="margin:0">Customer reviews awaiting approval</h2><button id="loadReviews" class="btn light" type="button">Refresh queue</button></div><p style="color:var(--muted);font-size:13px">Reviews and attached photos stay private until you approve them. Approve to publish or reject to permanently remove the submission.</p><div id="pendingReviews" class="admin-products"></div><p id="reviewQueueStatus" class="status" role="status"></p></div></section></main>
+<div class="admin-panel"><div class="admin-top"><h2 style="margin:0">Published customer reviews</h2><button id="loadApprovedReviews" class="btn light" type="button">Load published reviews</button></div><p style="color:var(--muted);font-size:13px">Manage reviews already visible on your website. Delete permanently removes the review from the site.</p><div id="approvedReviews" class="admin-products"></div><p id="approvedReviewsStatus" class="status" role="status"></p></div><div class="admin-panel"><h2>Review submission diagnostic</h2><p style="color:var(--muted);font-size:13px">Check whether submitted reviews reached Cloudflare D1 and which statuses are stored. This is admin-only and does not publish or delete anything.</p><button id="reviewDiagnostics" class="btn light" type="button">Check review database</button><pre id="reviewDiagnosticsOutput" class="status" style="white-space:pre-wrap"></pre></div><div class="admin-panel"><div class="admin-top"><h2 style="margin:0">Customer reviews awaiting approval</h2><button id="loadReviews" class="btn light" type="button">Refresh queue</button></div><p style="color:var(--muted);font-size:13px">Reviews and attached photos stay private until you approve them. Approve to publish or reject to permanently remove the submission.</p><div id="pendingReviews" class="admin-products"></div><p id="reviewQueueStatus" class="status" role="status"></p></div></section></main>
 <script>
 /* Independent mobile login fallback: runs before the main admin script. */
 (function(){
@@ -83,6 +83,19 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 </script>
 <script>
+/* Published review management, independent from the main admin app script. */
+document.addEventListener('DOMContentLoaded',function(){
+ const button=document.getElementById('loadApprovedReviews'),box=document.getElementById('approvedReviews'),status=document.getElementById('approvedReviewsStatus');
+ if(!button||!box||!status)return;
+ button.addEventListener('click',async function(){
+  button.disabled=true;status.textContent='Loading published reviews…';box.innerHTML='';
+  try{const response=await fetch('/api/admin-approved-reviews',{credentials:'same-origin',cache:'no-store'});const data=await response.json();if(!response.ok)throw Error(data.error||'Could not load published reviews');
+   if(!data.reviews.length){status.textContent='No published reviews found.';return;}
+   data.reviews.forEach(function(review){const card=document.createElement('article');card.className='admin-product';card.style.cssText='display:block;padding:16px;border:1px solid var(--line);border-radius:8px;margin:12px 0;background:#fff';const title=document.createElement('h3');title.textContent=review.name+' · '+review.rating+' ★';const meta=document.createElement('p');meta.textContent=(review.product||'General review')+' · '+review.created_at;const body=document.createElement('p');body.textContent=review.body;card.append(title,meta,body);if(review.photo){const img=document.createElement('img');img.src=review.photo;img.alt='Published review photo';img.style.cssText='width:100%;max-width:260px;height:auto;object-fit:contain';card.append(img);}const remove=document.createElement('button');remove.type='button';remove.className='btn light';remove.textContent='Delete published review';remove.addEventListener('click',async function(){if(!confirm('Permanently delete this published review from your website?'))return;remove.disabled=true;try{const result=await fetch('/api/admin-approved-reviews',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:review.id})});const answer=await result.json();if(!result.ok)throw Error(answer.error||'Delete failed');status.textContent='Review deleted.';button.click();}catch(e){status.textContent='Delete error: '+e.message;remove.disabled=false;}});card.append(remove);box.append(card);});status.textContent=data.reviews.length+' published review(s).';
+  }catch(e){status.textContent='Error: '+e.message;}finally{button.disabled=false;}
+ });
+});
+</script><script>
 const $=id=>document.getElementById(id);let content={settings:{},products:[]},editing=null;
 const api='/api/admin-data';
 function showApp(){ $('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');load();loadReviewQueue(); }
