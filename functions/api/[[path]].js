@@ -132,6 +132,14 @@ export async function onRequest({request,env}){
    await env.DB.prepare("INSERT INTO reviews (id,name,product,rating,body,photo_key,status) VALUES (?,?,?,?,?,?,'pending')").bind(id,name,product,rating,body,photoKey).run();
    return json({ok:true,message:"Thanks! Your review and photo were submitted for approval. They'll appear on the site once approved."},201);
   }
+  if(path==="/api/review-diagnostics"&&request.method==="GET"){
+   if(!await validSession(request,env))return json({error:"Please sign in to run review diagnostics."},401);
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, name TEXT NOT NULL, product TEXT NOT NULL, rating INTEGER NOT NULL, body TEXT NOT NULL, photo_key TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   const counts=await env.DB.prepare("SELECT status,COUNT(*) AS count FROM reviews GROUP BY status").all();
+   const total=await env.DB.prepare("SELECT COUNT(*) AS count FROM reviews").first();
+   const latest=await env.DB.prepare("SELECT id,name,product,rating,status,created_at FROM reviews ORDER BY created_at DESC LIMIT 10").all();
+   return json({ok:true,total:total?.count??0,counts:counts.results||[],latest:latest.results||[],database:"Cloudflare D1 reviews table"});
+  }
   if(path==="/api/admin-reviews"&&request.method==="GET"){
    if(!await validSession(request,env))return json({error:"Please sign in to manage reviews."},401);
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, name TEXT NOT NULL, product TEXT NOT NULL, rating INTEGER NOT NULL, body TEXT NOT NULL, photo_key TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
