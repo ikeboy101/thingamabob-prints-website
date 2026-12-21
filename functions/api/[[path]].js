@@ -191,7 +191,7 @@ export async function onRequest({request,env}){
   }
   if(path.startsWith("/api/images/")&&request.method==="GET"){
    const key=path.slice("/api/images/".length);
-   if(!/^products\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|gif)$/i.test(key))return new Response("Not found",{status:404});
+   if(!/^(products|reviews)\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|gif)$/i.test(key))return new Response("Not found",{status:404});
    const object=await env.IMAGES.get(key);
    if(!object)return new Response("Not found",{status:404});
    const ext=key.split(".").pop().toLowerCase();
