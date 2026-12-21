@@ -66,6 +66,23 @@
 })();
 </script>
 <script>
+/* Independent review tools: attach before the main admin script so earlier errors cannot disable them. */
+document.addEventListener('DOMContentLoaded',function(){
+ const diag=document.getElementById('reviewDiagnostics'),out=document.getElementById('reviewDiagnosticsOutput');
+ if(diag&&out)diag.addEventListener('click',async function(){
+  diag.disabled=true;out.textContent='Diagnostic button clicked. Calling /api/review-diagnostics…';
+  try{const r=await fetch('/api/review-diagnostics',{credentials:'same-origin',cache:'no-store'});out.textContent+='\\nHTTP '+r.status;const raw=await r.text();out.textContent+='\\nResponse: '+raw;if(!r.ok)throw Error('Server returned HTTP '+r.status);const d=JSON.parse(raw);out.textContent='Database: '+d.database+'\\nTotal: '+d.total+'\\nCounts: '+JSON.stringify(d.counts)+'\\nLatest records: '+JSON.stringify(d.latest,null,2);}
+  catch(e){out.textContent+='\\nError: '+e.message;}finally{diag.disabled=false;}
+ });
+ const refresh=document.getElementById('loadReviews'),queue=document.getElementById('pendingReviews'),status=document.getElementById('reviewQueueStatus');
+ if(refresh&&queue&&status)refresh.addEventListener('click',async function(){
+  refresh.disabled=true;status.textContent='Refresh button clicked. Calling /api/admin-reviews…';queue.innerHTML='';
+  try{const r=await fetch('/api/admin-reviews',{credentials:'same-origin',cache:'no-store'});status.textContent+='\\nHTTP '+r.status;const raw=await r.text();status.textContent+='\\nResponse: '+raw;if(!r.ok)throw Error('Server returned HTTP '+r.status);const d=JSON.parse(raw);status.textContent='Direct queue fetch returned '+d.reviews.length+' review(s).';}
+  catch(e){status.textContent+='\\nError: '+e.message;}finally{refresh.disabled=false;}
+ });
+});
+</script>
+<script>
 const $=id=>document.getElementById(id);let content={settings:{},products:[]},editing=null;
 const api='/api/admin-data';
 function showApp(){ $('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');load();loadReviewQueue(); }
