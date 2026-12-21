@@ -32,6 +32,40 @@
 <button id="saveWebsite" class="btn sage">Save website content</button><p id="websiteStatus" class="status" role="status"></p></div>
 <div class="admin-panel"><div class="admin-top"><h2 style="margin:0">Customer reviews awaiting approval</h2><button id="loadReviews" class="btn light" type="button">Refresh queue</button></div><p style="color:var(--muted);font-size:13px">Reviews and attached photos stay private until you approve them. Approve to publish or reject to permanently remove the submission.</p><div id="pendingReviews" class="admin-products"></div><p id="reviewQueueStatus" class="status" role="status"></p></div></section></main>
 <script>
+/* Independent mobile login fallback: runs before the main admin script. */
+(function(){
+  function status(message){var el=document.getElementById('loginStatus');if(el)el.textContent=message;}
+  window.addEventListener('error',function(event){status('Page script error: '+(event.message||'unknown error')+' (line '+(event.lineno||'?')+').');});
+  window.addEventListener('unhandledrejection',function(event){status('Page error: '+(event.reason&&event.reason.message||event.reason||'unknown promise error'));});
+  document.addEventListener('DOMContentLoaded',function(){
+    var form=document.getElementById('adminLoginForm'),button=document.getElementById('login'),field=document.getElementById('adminPassword');
+    if(!form||!button||!field){status('Login controls failed to load. Please refresh.');return;}
+    form.addEventListener('submit',async function(event){
+      event.preventDefault();event.stopImmediatePropagation();
+      var password=field.value;
+      if(!password){status('Enter your admin password first.');field.focus();return;}
+      button.disabled=true;button.textContent='Signing in…';status('Login test started — contacting /api/login…');
+      try{
+        var response=await fetch('/api/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:password}),cache:'no-store'});
+        var data={};try{data=await response.json();}catch(parseError){throw Error('Server replied HTTP '+response.status+' but not JSON.');}
+        if(!response.ok){status('Server response '+response.status+': '+(data.error||'Login rejected'));return;}
+        status('Login accepted by server. Checking session cookie…');
+        var check=await fetch('/api/session',{credentials:'same-origin',cache:'no-store'});
+        var session=await check.json();
+        if(!session.authenticated){status('Password accepted, but Safari did not retain the login cookie. Check cookie/privacy settings or domain routing.');return;}
+        field.value='';status('Signed in successfully. Loading admin…');
+        document.getElementById('loginPanel').classList.add('hidden');
+        document.getElementById('app').classList.remove('hidden');
+        document.getElementById('logout').classList.remove('hidden');
+        if(typeof window.showApp==='function')window.showApp();
+      }catch(error){status('Login request failed: '+(error.message||'network or script error'));}
+      finally{button.disabled=false;button.textContent='Sign in';}
+    },true);
+    status('Login form ready. Tap Sign in to test the server connection.');
+  });
+})();
+</script>
+<script>
 const $=id=>document.getElementById(id);let content={settings:{},products:[]},editing=null;
 const api='/api/admin-data';
 function showApp(){ $('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');load();loadReviewQueue(); }
