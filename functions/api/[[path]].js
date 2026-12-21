@@ -140,6 +140,20 @@ export async function onRequest({request,env}){
    const latest=await env.DB.prepare("SELECT id,name,product,rating,status,created_at FROM reviews ORDER BY created_at DESC LIMIT 10").all();
    return json({ok:true,total:total?.count??0,counts:counts.results||[],latest:latest.results||[],database:"Cloudflare D1 reviews table"});
   }
+  if(path==="/api/admin-approved-reviews"&&request.method==="GET"){
+   if(!await validSession(request,env))return json({error:"Please sign in to manage published reviews."},401);
+   const rows=await env.DB.prepare("SELECT id,name,product,rating,body,photo_key,status,created_at FROM reviews WHERE status='approved' ORDER BY created_at DESC").all();
+   return json({reviews:(rows.results||[]).map(r=>({...r,photo:r.photo_key?"/api/images/"+r.photo_key:null}))});
+  }
+  if(path==="/api/admin-approved-reviews"&&request.method==="POST"){
+   if(!await validSession(request,env))return json({error:"Please sign in to manage published reviews."},401);
+   const body=await request.json(),id=String(body.id||"");
+   if(!id)return json({error:"Review ID is required."},400);
+   const row=await env.DB.prepare("SELECT id FROM reviews WHERE id=? AND status='approved'").bind(id).first();
+   if(!row)return json({error:"Published review not found."},404);
+   await env.DB.prepare("DELETE FROM reviews WHERE id=? AND status='approved'").bind(id).run();
+   return json({ok:true});
+  }
   if(path==="/api/admin-reviews"&&request.method==="GET"){
    if(!await validSession(request,env))return json({error:"Please sign in to manage reviews."},401);
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, name TEXT NOT NULL, product TEXT NOT NULL, rating INTEGER NOT NULL, body TEXT NOT NULL, photo_key TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
