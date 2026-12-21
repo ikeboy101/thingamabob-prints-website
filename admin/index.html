@@ -34,7 +34,7 @@
 <script>
 const $=id=>document.getElementById(id);let content={settings:{},products:[]},editing=null;
 const api='/api/admin-data';
-function showApp(){ $('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');load(); }
+function showApp(){ $('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');load();loadReviewQueue(); }
 async function token(){return true;}
 async function load(){try{const r=await fetch(api,{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error('Could not load saved content');content=await r.json();render();fillWebsiteEditor();}catch(e){$('websiteStatus').textContent=e.message;}}
 function render(){ $('products').innerHTML='';content.products.forEach(p=>{const el=document.createElement('div');el.className='admin-product';const img=document.createElement('img');img.src=p.image||'';img.alt='';const grow=document.createElement('div');grow.className='grow';const title=document.createElement('strong');title.textContent=p.name;const sub=document.createElement('small');sub.textContent=p.category||'';grow.append(title,document.createElement('br'),sub);const actions=document.createElement('div');actions.className='admin-actions';const edit=document.createElement('button');edit.className='btn light';edit.textContent='Edit';edit.onclick=()=>editProduct(p.id);const del=document.createElement('button');del.className='btn light';del.textContent='Delete';del.onclick=()=>deleteProduct(p.id);actions.append(edit,del);el.append(img,grow,actions);$('products').append(el);});}
